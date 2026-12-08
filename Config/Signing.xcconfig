@@ -1,0 +1,12 @@
+// Edit these two lines before building. See README.md.
+
+// Your Apple Developer Team ID (Xcode > Settings > Accounts, or
+// developer.apple.com/account under Membership details).
+DEVELOPMENT_TEAM =
+
+// A reverse-DNS prefix you own. The app becomes <prefix>.slab, its extensions
+// <prefix>.slab.monitor and <prefix>.slab.offline, and the App Group
+// group.<prefix>.slab.
+SLAB_BUNDLE_ID_PREFIX = com.example
+
+SLAB_APP_GROUP = group.$(SLAB_BUNDLE_ID_PREFIX).slab
