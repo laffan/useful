@@ -10,6 +10,21 @@
 require 'fileutils'
 require 'xcodeproj'
 
+# Object IDs from a counter instead of at random, then replaced with IDs
+# derived from each object's place in the project (predictabilize_uuids
+# below), so regenerating changes only what changed.
+module Xcodeproj
+  class Project
+    def generate_available_uuid_list(count = 100)
+      @uuid_counter ||= 0
+      new_uuids = (1..count).map { format('%024X', @uuid_counter += 1) }
+      uniques = new_uuids - (@generated_uuids + uuids)
+      @generated_uuids += uniques
+      @available_uuids += uniques
+    end
+  end
+end
+
 ROOT = File.expand_path('..', __dir__)
 PROJECT_PATH = File.join(ROOT, 'Slab.xcodeproj')
 DEPLOYMENT_TARGET = '17.0'
@@ -166,6 +181,7 @@ frameworks_group = project.frameworks_group
 frameworks_group.recursive_children.dup.each(&:remove_from_project)
 frameworks_group.remove_from_project if frameworks_group.children.empty?
 
+project.predictabilize_uuids
 project.save
 
 scheme = Xcodeproj::XCScheme.new

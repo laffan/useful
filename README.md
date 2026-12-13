@@ -1,12 +1,12 @@
 # Slab
 
-An iPad app that locks you out of every app except the ones you choose, for a length of time you choose (15 minutes to 8 hours). To start a lock, hold the button down for a full five seconds. The lock lifts by itself when the time is up. There is no unlock button.
+An iPad app that locks you out of every app except the ones you choose, for a length of time you choose (15 minutes to 8 hours). To start a lock, hold the button down for a full five seconds. The lock lifts by itself when the time is up. Ending it sooner means typing out a passage letter by letter (see Emergency unlock).
 
 The idea comes from Brick, which is iPhone-only and unlocks with a tap on its NFC device. Apps can't use NFC on an iPad, so Slab uses a timer instead.
 
 ## Pages
 
-- **Lock** is the main page. Hold the button for five seconds to lock. Letting go early cancels. While locked, the page shows a countdown and the unlock time.
+- **Lock** is the main page. Hold the button for five seconds to lock. Letting go early cancels. While locked, the page shows a countdown, the unlock time and an **Emergency Unlock…** button.
 - **Schedule** sets how long a lock lasts, in 15-minute steps, with presets.
 - **Allowed Apps** picks the apps that stay usable during a lock. Every other app is covered by the Screen Time block screen.
 - **Settings** has three sections:
@@ -15,6 +15,16 @@ The idea comes from Brick, which is iPhone-only and unlocks with a tap on its NF
   - *Screen Time* shows whether the app has Screen Time access.
 
 You can't change the schedule, allowed apps or install setting while a lock is running.
+
+## Emergency unlock
+
+Brick gives each device five emergency unbricks. Slab has no limit on how many times you can end a lock early, but each time you must type out this passage exactly. It is the same passage Snorkle asks for to end its focus mode early:
+
+> The only way to get rid of a temptation is to yield to it. Resist it, and your soul grows sick with longing for the things it has forbidden to itself, with desire for what its monstrous laws have made monstrous and unlawful.
+
+It works the way it does in Snorkle. The passage is shown greyed out, and each letter turns solid as you type it. A wrong letter shows inverted, and you must delete back to it before going on. Only one character typed at the end, or the last character deleted, counts. Pasting, dropping text, dictation, predictive text, autocorrection and moving the cursor change nothing. **Unlock Now** is enabled only when the text matches, and the app checks the match again before lifting the lock. The rules live in `Slab/PassageTyping.swift`, which has no UIKit code. The text field that enforces them on screen is `Slab/Views/PassageTypingField.swift`.
+
+The emergency unlock ends the app lock only. Offline mode keeps running.
 
 ## Building and installing
 
@@ -50,6 +60,7 @@ Development builds can use Family Controls without Apple's approval. To distribu
 - **Locking.** The app blocks apps with `shield.applicationCategories = .all(except: allowedApps)` and schedules a non-repeating `DeviceActivitySchedule` that ends at the unlock time. Apps that have Screen Time access are never blocked, so Slab stays open and shows the countdown.
 - **Unlocking.** The monitor extension lifts the restrictions at the end of the schedule. Apple's documentation says these callbacks run only when the device is in use. As a fallback, opening the app after the end time also lifts the lock.
 - **Blocking installs.** This sets `application.denyAppInstallation` for the length of the lock.
+- **Emergency unlock.** Once the passage matches, the app lifts the restrictions and stops the lock's schedule.
 - **Offline mode.** iPadOS has no public API for turning Wi-Fi off. Slab installs an on-device VPN that claims all IPv4, IPv6 and DNS routes and discards every packet, on Wi-Fi and cellular alike. At the end time the tunnel shuts itself down. The first time, iPadOS asks you to allow the VPN configuration. Nothing is sent anywhere.
 
 ## Limits of what iPadOS allows
@@ -65,7 +76,9 @@ These come from the platform, not from choices in this code.
 
 ## Status
 
-The project and source files were written without access to a Mac. Nothing has been compiled against the iPadOS SDK or run on an iPad yet. The non-UI code was type-checked against stand-ins for Apple's frameworks, built from Apple's documented signatures. Expect to fix small compile errors on the first build.
+The project and source files were written without access to a Mac. Nothing has been compiled against the iPadOS SDK or run on an iPad yet. The non-UI code was type-checked against stand-ins for Apple's frameworks, built from Apple's documented signatures. The passage-typing rules were compiled and tested with Swift on Linux. Expect to fix small compile errors on the first build.
+
+Check these on a device: typing the passage with the on-screen keyboard and a hardware keyboard, and that dictation, Apple Pencil handwriting (Scribble) and keyboard suggestions add nothing.
 
 ## Changing the project
 

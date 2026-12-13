@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "254181555ADC11D7F01D0385"
+               BlueprintIdentifier = "831DC84DD640E33454DAB99662D024F8"
                BuildableName = "Slab.app"
                BlueprintName = "Slab"
                ReferencedContainer = "container:Slab.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "254181555ADC11D7F01D0385"
+            BlueprintIdentifier = "831DC84DD640E33454DAB99662D024F8"
             BuildableName = "Slab.app"
             BlueprintName = "Slab"
             ReferencedContainer = "container:Slab.xcodeproj">
@@ -53,7 +53,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "254181555ADC11D7F01D0385"
+            BlueprintIdentifier = "831DC84DD640E33454DAB99662D024F8"
             BuildableName = "Slab.app"
             BlueprintName = "Slab"
             ReferencedContainer = "container:Slab.xcodeproj">
@@ -70,7 +70,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "254181555ADC11D7F01D0385"
+            BlueprintIdentifier = "831DC84DD640E33454DAB99662D024F8"
             BuildableName = "Slab.app"
             BlueprintName = "Slab"
             ReferencedContainer = "container:Slab.xcodeproj">

@@ -3,11 +3,14 @@ import SwiftUI
 /// The main page: hold the button for five seconds to lock, then a countdown.
 struct LockView: View {
     @Environment(AppModel.self) private var model
+    @State private var isEmergencyUnlockPresented = false
 
     var body: some View {
         Group {
             if let endsAt = model.lockEndsAt {
-                LockedCountdown(endsAt: endsAt, allowedAppCount: model.allowedAppCount)
+                LockedCountdown(endsAt: endsAt, allowedAppCount: model.allowedAppCount) {
+                    isEmergencyUnlockPresented = true
+                }
             } else if !model.isAuthorized {
                 authorizationPrompt
             } else {
@@ -17,6 +20,9 @@ struct LockView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(40)
         .navigationTitle("Lock")
+        .sheet(isPresented: $isEmergencyUnlockPresented) {
+            EmergencyUnlockView()
+        }
     }
 
     private var ready: some View {
@@ -62,6 +68,7 @@ struct LockView: View {
 private struct LockedCountdown: View {
     let endsAt: Date
     let allowedAppCount: Int
+    let onEmergencyUnlock: () -> Void
 
     var body: some View {
         VStack(spacing: 20) {
@@ -80,6 +87,11 @@ private struct LockedCountdown: View {
                 .foregroundStyle(.secondary)
             Text(allowedAppCount == 1 ? "1 app allowed" : "\(allowedAppCount) apps allowed")
                 .foregroundStyle(.secondary)
+
+            Button("Emergency Unlock…", action: onEmergencyUnlock)
+                .buttonStyle(.bordered)
+                .tint(Color.secondary)
+                .padding(.top, 32)
         }
     }
 

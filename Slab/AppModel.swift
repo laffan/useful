@@ -102,6 +102,19 @@ final class AppModel {
         lockEndsAt = end
     }
 
+    /// Ends the current lock now. Refused unless `passage` is exactly the
+    /// unlock passage, typed out on the Emergency Unlock sheet.
+    @discardableResult
+    func endLockEarly(passage: String) -> Bool {
+        guard isLocked, passage == UnlockPassage.text else { return false }
+        // Lifted first: stopping the schedule makes the monitor extension
+        // check, and it finds no lock left to keep.
+        Lock.liftRestrictions()
+        DeviceActivityCenter().stopMonitoring([.lock])
+        lockEndsAt = nil
+        return true
+    }
+
     /// Syncs with the shared state, and lifts a lock whose time is up in case
     /// the monitor extension did not run.
     func refresh() {
