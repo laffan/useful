@@ -58,7 +58,8 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { model.refresh() }
         }
-        // Update the screen when a lock or offline period runs out while open.
+        // Update the screen when a lock, and the internet cut-off that goes
+        // with it, run out while the app is open.
         .task(id: model.lockEndsAt) {
             guard await waitUntil(model.lockEndsAt) else { return }
             model.refresh()
@@ -79,7 +80,7 @@ struct RootView: View {
         case .lock: model.isLocked ? "On" : ""
         case .schedule: model.lockMinutes.minutesText
         case .apps: "\(model.allowedAppCount)"
-        case .settings: model.offline.isActive ? "Offline" : ""
+        case .settings: ""
         }
     }
 

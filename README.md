@@ -1,6 +1,6 @@
 # Slab
 
-An iPad app that locks you out of every app except the ones you choose, for a length of time you choose (15 minutes to 8 hours). To start a lock, hold the button down for a full five seconds. The lock lifts by itself when the time is up. Ending it sooner means typing out a passage letter by letter (see Emergency unlock).
+An iPad app that locks you out of every app except the ones you choose, and by default turns off the internet, for a length of time you choose (15 minutes to 8 hours). To start a lock, hold the button down for a full five seconds. The lock lifts by itself when the time is up, and the internet comes back at the same moment. Ending it sooner means typing out a passage letter by letter (see Emergency unlock).
 
 The idea comes from Brick, which is iPhone-only and unlocks with a tap on its NFC device. Apps can't use NFC on an iPad, so Slab uses a timer instead.
 
@@ -9,12 +9,23 @@ The idea comes from Brick, which is iPhone-only and unlocks with a tap on its NF
 - **Lock** is the main page. Hold the button for five seconds to lock. Letting go early cancels. While locked, the page shows a countdown, the unlock time and an **Emergency Unlock…** button.
 - **Schedule** sets how long a lock lasts, in 15-minute steps, with presets.
 - **Allowed Apps** picks the apps that stay usable during a lock. Every other app is covered by the Screen Time block screen.
-- **Settings** has three sections:
-  - *Block installing apps* also stops app installs while locked.
-  - *Offline mode* is a separate timer that cuts off internet access (see below).
+- **Settings** has two sections:
+  - *While locked* has two switches:
+    - *Block installing apps* (off by default).
+    - *Turn off the internet* (on by default). See "Going offline" below.
   - *Screen Time* shows whether the app has Screen Time access.
 
-You can't change the schedule, allowed apps or install setting while a lock is running.
+You can't change the schedule, allowed apps or the *While locked* switches while a lock is running.
+
+## Going offline
+
+With *Turn off the internet* on, the lock and the internet cut-off start and stop together:
+
+- **Starting.** The hold button turns the internet off first and waits until it is off, then blocks apps. Both get the same end time. If the internet can't be turned off, nothing is locked and the app says why. The first lock asks you to allow Slab's VPN configuration, before the end time is set.
+- **Ending on time.** The app lock and the internet cut-off each end themselves at that time, even if Slab is closed.
+- **Emergency unlock.** This ends both.
+
+Allowed apps work offline only during a lock.
 
 ## Emergency unlock
 
@@ -24,7 +35,7 @@ Brick gives each device five emergency unbricks. Slab has no limit on how many t
 
 It works the way it does in Snorkle. The passage is shown greyed out, and each letter turns solid as you type it. A wrong letter shows inverted, and you must delete back to it before going on. Only one character typed at the end, or the last character deleted, counts. Pasting, dropping text, dictation, predictive text, autocorrection and moving the cursor change nothing. **Unlock Now** is enabled only when the text matches, and the app checks the match again before lifting the lock. The rules live in `Slab/PassageTyping.swift`, which has no UIKit code. The text field that enforces them on screen is `Slab/Views/PassageTypingField.swift`.
 
-The emergency unlock ends the app lock only. Offline mode keeps running.
+The emergency unlock also turns the internet back on.
 
 ## Building and installing
 
@@ -55,20 +66,20 @@ Development builds can use Family Controls without Apple's approval. To distribu
 | `Slab/` | The SwiftUI app: a sidebar with the four pages. |
 | `Shared/` | Code shared with the monitor extension. `Lock.swift` applies and lifts restrictions through a named `ManagedSettingsStore`. |
 | `SlabMonitor/` | A DeviceActivity monitor extension. When the lock's one-off schedule ends, iPadOS runs it, even if the app is closed, and it lifts the restrictions. |
-| `SlabOffline/` | A packet-tunnel extension used for offline mode. |
+| `SlabOffline/` | A packet-tunnel extension that turns the internet off during a lock. |
 
 - **Locking.** The app blocks apps with `shield.applicationCategories = .all(except: allowedApps)` and schedules a non-repeating `DeviceActivitySchedule` that ends at the unlock time. Apps that have Screen Time access are never blocked, so Slab stays open and shows the countdown.
 - **Unlocking.** The monitor extension lifts the restrictions at the end of the schedule. Apple's documentation says these callbacks run only when the device is in use. As a fallback, opening the app after the end time also lifts the lock.
 - **Blocking installs.** This sets `application.denyAppInstallation` for the length of the lock.
 - **Emergency unlock.** Once the passage matches, the app lifts the restrictions and stops the lock's schedule.
-- **Offline mode.** iPadOS has no public API for turning Wi-Fi off. Slab installs an on-device VPN that claims all IPv4, IPv6 and DNS routes and discards every packet, on Wi-Fi and cellular alike. At the end time the tunnel shuts itself down. The first time, iPadOS asks you to allow the VPN configuration. Nothing is sent anywhere.
+- **Turning the internet off.** iPadOS has no public API for turning Wi-Fi off. Slab installs an on-device VPN that claims all IPv4, IPv6 and DNS routes and discards every packet, on Wi-Fi and cellular alike. The tunnel is given the lock's end time and shuts itself down then. Nothing is sent anywhere. Without an end time it refuses to start, so connecting it by hand in Settings does nothing.
 
 ## Limits of what iPadOS allows
 
 These come from the platform, not from choices in this code.
 
 - **The lock is not airtight.** Settings can't be blocked. Turning off Slab's access under Settings › Screen Time ends the lock. Brick has comparable escape routes.
-- **Offline mode can be switched off.** Turning the Slab VPN off in Settings (VPN or General › VPN & Device Management) ends offline mode early. Some Apple system traffic can bypass any VPN. Connections that were already open when offline mode started may keep working until they close.
+- **The internet cut-off can be switched off.** Turning the Slab VPN off in Settings (VPN or General › VPN & Device Management) brings the internet back early. The app lock keeps running. Some Apple system traffic can bypass any VPN. Connections that were already open when the lock started may keep working until they close.
 - **A stricter network block isn't available.** Apple's content-filter extension, which can't be bypassed this way, runs only on supervised devices or for child accounts under Family Sharing. Slab authorizes as an individual, so it can't use one.
 - **Whole categories can't be allowed.** The Screen Time policy can only exempt individual apps. If you select a category in the picker, Slab shows a note and allows nothing from it.
 - **A lock lasts at least 15 minutes.** DeviceActivity won't schedule a shorter interval.

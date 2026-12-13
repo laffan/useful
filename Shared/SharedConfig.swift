@@ -28,7 +28,7 @@ enum Shared {
         static let lockMinutes = "lockMinutes"
         static let allowedSelection = "allowedSelection"
         static let blockAppInstalls = "blockAppInstalls"
-        static let offlineMinutes = "offlineMinutes"
+        static let lockGoesOffline = "lockGoesOffline"
         static let offlineEndsAt = "offlineEndsAt"
         static let wasAuthorized = "wasAuthorized"
     }

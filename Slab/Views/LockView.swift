@@ -8,7 +8,11 @@ struct LockView: View {
     var body: some View {
         Group {
             if let endsAt = model.lockEndsAt {
-                LockedCountdown(endsAt: endsAt, allowedAppCount: model.allowedAppCount) {
+                LockedCountdown(
+                    endsAt: endsAt,
+                    allowedAppCount: model.allowedAppCount,
+                    internetOff: model.offline.isActive
+                ) {
                     isEmergencyUnlockPresented = true
                 }
             } else if !model.isAuthorized {
@@ -27,8 +31,14 @@ struct LockView: View {
 
     private var ready: some View {
         VStack(spacing: 40) {
-            HoldToConfirmButton(title: "Hold to lock", systemImage: "lock.fill", size: 280) {
-                model.lock()
+            if model.isStartingLock {
+                ProgressView("Locking…")
+                    .controlSize(.large)
+                    .frame(width: 280, height: 280)
+            } else {
+                HoldToConfirmButton(title: "Hold to lock", systemImage: "lock.fill", size: 280) {
+                    Task { await model.lock() }
+                }
             }
             TimelineView(.everyMinute) { context in
                 Text(summary(now: context.date))
@@ -61,13 +71,15 @@ struct LockView: View {
         case 1: apps = "Blocks all apps except 1 allowed app"
         case let count: apps = "Blocks all apps except \(count) allowed apps"
         }
-        return "\(apps) for \(minutes.minutesText), until \(end.formatted(date: .omitted, time: .shortened))."
+        let internet = model.lockGoesOffline ? " and turns off the internet" : ""
+        return "\(apps)\(internet) for \(minutes.minutesText), until \(end.formatted(date: .omitted, time: .shortened))."
     }
 }
 
 private struct LockedCountdown: View {
     let endsAt: Date
     let allowedAppCount: Int
+    let internetOff: Bool
     let onEmergencyUnlock: () -> Void
 
     var body: some View {
@@ -85,7 +97,7 @@ private struct LockedCountdown: View {
             Text("Unlocks at \(endsAt.formatted(date: .omitted, time: .shortened))")
                 .font(.title3)
                 .foregroundStyle(.secondary)
-            Text(allowedAppCount == 1 ? "1 app allowed" : "\(allowedAppCount) apps allowed")
+            Text(details)
                 .foregroundStyle(.secondary)
 
             Button("Emergency Unlock…", action: onEmergencyUnlock)
@@ -93,6 +105,11 @@ private struct LockedCountdown: View {
                 .tint(Color.secondary)
                 .padding(.top, 32)
         }
+    }
+
+    private var details: String {
+        let apps = allowedAppCount == 1 ? "1 app allowed" : "\(allowedAppCount) apps allowed"
+        return internetOff ? "\(apps) · Internet off" : apps
     }
 
     private func remaining(at now: Date) -> String {

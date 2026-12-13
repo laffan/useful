@@ -13,7 +13,7 @@ struct EmergencyUnlockView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("To end this lock now, type out the passage below exactly. Pasting, dictation and suggestions don't work.")
+                Text(instructions)
                     .foregroundStyle(.secondary)
 
                 passage
@@ -52,6 +52,11 @@ struct EmergencyUnlockView: View {
         .onChange(of: model.isLocked) { _, locked in
             if !locked { dismiss() }
         }
+    }
+
+    private var instructions: String {
+        let goal = model.offline.isActive ? "To end this lock now and turn the internet back on" : "To end this lock now"
+        return "\(goal), type out the passage below exactly. Pasting, dictation and suggestions don't work."
     }
 
     /// The passage, styled by how far it has been typed.

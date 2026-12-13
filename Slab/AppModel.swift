@@ -24,8 +24,17 @@ final class AppModel {
         didSet { Shared.defaults.set(blockAppInstalls, forKey: Shared.Key.blockAppInstalls) }
     }
 
+    /// Whether a lock also turns the internet off, for the same time.
+    var lockGoesOffline: Bool {
+        didSet { Shared.defaults.set(lockGoesOffline, forKey: Shared.Key.lockGoesOffline) }
+    }
+
     /// When the current lock ends, or nil when unlocked.
     private(set) var lockEndsAt: Date?
+
+    /// True while a lock is being set up (turning the internet off can
+    /// first show the system's prompt to allow the VPN configuration).
+    private(set) var isStartingLock = false
 
     var errorMessage: String?
 
@@ -43,6 +52,7 @@ final class AppModel {
         let savedMinutes = defaults.integer(forKey: Shared.Key.lockMinutes)
         lockMinutes = savedMinutes == 0 ? 60 : Lock.clampMinutes(savedMinutes)
         blockAppInstalls = defaults.bool(forKey: Shared.Key.blockAppInstalls)
+        lockGoesOffline = defaults.object(forKey: Shared.Key.lockGoesOffline) as? Bool ?? true
         lockEndsAt = Lock.endsAt
         authorizationStatus = AuthorizationCenter.shared.authorizationStatus
         offline = OfflineMode()
@@ -73,17 +83,42 @@ final class AppModel {
         Shared.defaults.set(isAuthorized, forKey: Shared.Key.wasAuthorized)
     }
 
-    /// Starts a lock that ends `lockMinutes` from now.
-    func lock() {
+    /// Starts a lock that ends `lockMinutes` from now. With
+    /// `lockGoesOffline`, the internet goes off first, until the same end;
+    /// if that fails, nothing is locked.
+    func lock() async {
         guard isAuthorized else {
             errorMessage = "Allow Screen Time access before locking."
             return
         }
-        guard !isLocked else { return }
+        guard !isLocked, !isStartingLock else { return }
+        isStartingLock = true
+        defer { isStartingLock = false }
+
+        let goesOffline = lockGoesOffline
+        if goesOffline {
+            // Before the end is set: the first time, iPadOS asks to allow
+            // the VPN configuration, and that can take a while.
+            do {
+                try await offline.install()
+            } catch {
+                errorMessage = Self.offlineFailure(error)
+                return
+            }
+        }
 
         let start = Date()
         let end = start.addingTimeInterval(TimeInterval(Lock.clampMinutes(lockMinutes) * 60))
         let schedule = Self.schedule(from: start, to: end)
+
+        if goesOffline {
+            do {
+                try await offline.start(until: end)
+            } catch {
+                errorMessage = Self.offlineFailure(error)
+                return
+            }
+        }
 
         // Record the end first, so a stale callback from the previous
         // schedule cannot lift the new lock.
@@ -94,6 +129,7 @@ final class AppModel {
             try center.startMonitoring(.lock, during: schedule)
         } catch {
             Lock.endsAt = nil
+            if goesOffline { await offline.stop() }
             errorMessage = "iPadOS couldn't schedule the unlock, so nothing was locked. \(error.localizedDescription)"
             return
         }
@@ -102,8 +138,14 @@ final class AppModel {
         lockEndsAt = end
     }
 
-    /// Ends the current lock now. Refused unless `passage` is exactly the
-    /// unlock passage, typed out on the Emergency Unlock sheet.
+    private static func offlineFailure(_ error: Error) -> String {
+        "Slab couldn't turn the internet off, so nothing was locked. \(error.localizedDescription) "
+            + "To lock apps without going offline, turn off \"Turn off the internet\" in Settings."
+    }
+
+    /// Ends the current lock now, and turns the internet back on. Refused
+    /// unless `passage` is exactly the unlock passage, typed out on the
+    /// Emergency Unlock sheet.
     @discardableResult
     func endLockEarly(passage: String) -> Bool {
         guard isLocked, passage == UnlockPassage.text else { return false }
@@ -112,11 +154,13 @@ final class AppModel {
         Lock.liftRestrictions()
         DeviceActivityCenter().stopMonitoring([.lock])
         lockEndsAt = nil
+        Task { await offline.stop() }
         return true
     }
 
     /// Syncs with the shared state, and lifts a lock whose time is up in case
-    /// the monitor extension did not run.
+    /// the monitor extension did not run. The tunnel ends itself at the same
+    /// time; `offline.refresh()` stops it if it is still running.
     func refresh() {
         authorizationStatus = AuthorizationCenter.shared.authorizationStatus
         lockEndsAt = Lock.endsAt

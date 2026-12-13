@@ -23,7 +23,7 @@ struct AllowedAppsView: View {
             } header: {
                 Text("Allowed during a lock")
             } footer: {
-                Text("Every other app is blocked. Slab itself stays open, and iPadOS doesn't let apps block Settings.")
+                Text(footer)
             }
 
             if !model.allowedSelection.categoryTokens.isEmpty {
@@ -41,5 +41,11 @@ struct AllowedAppsView: View {
                 .disabled(model.isLocked || !model.isAuthorized)
         }
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $model.allowedSelection)
+    }
+
+    private var footer: String {
+        let blocked = "Every other app is blocked. Slab itself stays open, and iPadOS doesn't let apps block Settings."
+        guard model.lockGoesOffline else { return blocked }
+        return blocked + " Locks also turn off the internet (see Settings), so allowed apps work offline only."
     }
 }

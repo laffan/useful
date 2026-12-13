@@ -2,20 +2,14 @@ import Foundation
 import NetworkExtension
 import Observation
 
-/// Starts and tracks offline mode, which runs the SlabOffline packet tunnel
-/// until a chosen time.
+/// Turns the internet off for the length of a lock by running the
+/// SlabOffline packet tunnel until the lock's end. The tunnel shuts itself
+/// down at that time, so it ends with the lock even if the app is closed.
 @MainActor
 @Observable
 final class OfflineMode {
-    /// How long offline mode lasts. Clamped to Lock's limits when used.
-    var minutes: Int {
-        didSet { Shared.defaults.set(minutes, forKey: Shared.Key.offlineMinutes) }
-    }
-
-    /// When offline mode ends, or nil when it is off.
+    /// When the internet comes back, or nil while it is on.
     private(set) var endsAt: Date?
-    private(set) var isStarting = false
-    var errorMessage: String?
 
     var isActive: Bool { endsAt != nil }
 
@@ -28,9 +22,6 @@ final class OfflineMode {
     }
 
     init() {
-        let saved = Shared.defaults.integer(forKey: Shared.Key.offlineMinutes)
-        minutes = saved == 0 ? 60 : Lock.clampMinutes(saved)
-
         statusObserver = NotificationCenter.default.addObserver(
             forName: .NEVPNStatusDidChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -38,44 +29,46 @@ final class OfflineMode {
         }
     }
 
-    func start() async {
-        guard !isActive, !isStarting else { return }
-        isStarting = true
-        defer { isStarting = false }
+    /// Adds the VPN configuration if it isn't there yet. The first time,
+    /// iPadOS asks to allow it, so this runs before a lock's end is set.
+    func install() async throws {
+        guard try await Self.loadManager() == nil else { return }
+        try await Self.save(NETunnelProviderManager(), endsAt: nil)
+    }
 
-        let end = Date().addingTimeInterval(TimeInterval(Lock.clampMinutes(minutes) * 60))
+    /// Turns the internet off until `end`. Returns once the tunnel is up,
+    /// so a lock never starts with the internet still on.
+    func start(until end: Date) async throws {
+        let manager = try await Self.loadManager() ?? NETunnelProviderManager()
+        try await Self.save(manager, endsAt: end)
+        // Reload after saving, or the start can fail.
+        try await manager.loadFromPreferences()
+
+        // Saved first: status changes during the start read it.
+        Shared.defaults.set(end.timeIntervalSince1970, forKey: Shared.Key.offlineEndsAt)
         do {
-            let manager = try await Self.loadManager() ?? NETunnelProviderManager()
-
-            let configuration = NETunnelProviderProtocol()
-            configuration.providerBundleIdentifier = Self.providerBundleIdentifier
-            configuration.serverAddress = "This iPad"
-            configuration.providerConfiguration = [Self.endsAtKey: end.timeIntervalSince1970]
-            configuration.disconnectOnSleep = false
-
-            manager.protocolConfiguration = configuration
-            manager.localizedDescription = "Slab Offline Mode"
-            manager.isEnabled = true
-            manager.isOnDemandEnabled = false
-
-            // The first save shows the system prompt to add a VPN configuration.
-            try await manager.saveToPreferences()
-            // Reload after saving, or the first start can fail.
-            try await manager.loadFromPreferences()
-
-            // Saved first: status changes during the start read it.
-            Shared.defaults.set(end.timeIntervalSince1970, forKey: Shared.Key.offlineEndsAt)
             try manager.connection.startVPNTunnel(options: [
                 Self.endsAtKey: NSNumber(value: end.timeIntervalSince1970),
             ])
-            endsAt = end
+            try await Self.waitUntilConnected(manager.connection)
         } catch {
-            errorMessage = "Offline mode couldn't start. \(error.localizedDescription)"
+            manager.connection.stopVPNTunnel()
+            Shared.defaults.removeObject(forKey: Shared.Key.offlineEndsAt)
+            throw error
         }
+        endsAt = end
     }
 
-    /// Reads the tunnel's real state. Offline mode counts as on only while the
-    /// tunnel runs and the end time is still ahead.
+    /// Turns the internet back on now.
+    func stop() async {
+        Shared.defaults.removeObject(forKey: Shared.Key.offlineEndsAt)
+        endsAt = nil
+        guard let manager = try? await Self.loadManager() else { return }
+        manager.connection.stopVPNTunnel()
+    }
+
+    /// Reads the tunnel's real state. The internet counts as off only while
+    /// the tunnel runs and its end time is still ahead.
     func refresh() async {
         guard let manager = try? await Self.loadManager() else {
             endsAt = nil
@@ -98,10 +91,60 @@ final class OfflineMode {
         }
     }
 
+    /// Writes Slab's VPN configuration. With no end time, the tunnel refuses
+    /// to start, so connecting it by hand in Settings does nothing.
+    private static func save(_ manager: NETunnelProviderManager, endsAt end: Date?) async throws {
+        let configuration = NETunnelProviderProtocol()
+        configuration.providerBundleIdentifier = providerBundleIdentifier
+        configuration.serverAddress = "This iPad"
+        configuration.providerConfiguration = end.map { [endsAtKey: $0.timeIntervalSince1970] } ?? [:]
+        configuration.disconnectOnSleep = false
+
+        manager.protocolConfiguration = configuration
+        manager.localizedDescription = "Slab"
+        manager.isEnabled = true
+        manager.isOnDemandEnabled = false
+        try await manager.saveToPreferences()
+    }
+
+    /// Waits up to 15 seconds for the tunnel to connect. It reads as
+    /// disconnected for a moment after a start, so that counts as failure only
+    /// once it has been connecting, or after a few seconds.
+    private static func waitUntilConnected(_ connection: NEVPNConnection) async throws {
+        let started = Date()
+        var wasConnecting = false
+        while Date().timeIntervalSince(started) < 15 {
+            switch connection.status {
+            case .connected:
+                return
+            case .connecting, .reasserting:
+                wasConnecting = true
+            case .disconnected, .invalid, .disconnecting:
+                if wasConnecting || Date().timeIntervalSince(started) > 3 {
+                    throw OfflineModeError.didNotConnect
+                }
+            @unknown default:
+                break
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw OfflineModeError.didNotConnect
+    }
+
     private static func loadManager() async throws -> NETunnelProviderManager? {
         let managers = try await NETunnelProviderManager.loadAllFromPreferences()
         return managers.first {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == providerBundleIdentifier
+        }
+    }
+}
+
+enum OfflineModeError: LocalizedError {
+    case didNotConnect
+
+    var errorDescription: String? {
+        switch self {
+        case .didNotConnect: "The on-device VPN that turns the internet off didn't start."
         }
     }
 }
