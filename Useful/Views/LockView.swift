@@ -53,7 +53,7 @@ struct LockView: View {
         ContentUnavailableView {
             Label("Screen Time access needed", systemImage: "hourglass")
         } description: {
-            Text("Slab uses Screen Time to block apps on this iPad. iPadOS asks you to confirm with your passcode.")
+            Text("useful uses Screen Time to block apps on this iPad. iPadOS asks you to confirm with your passcode.")
         } actions: {
             Button("Allow Screen Time Access") {
                 Task { await model.requestAuthorization() }

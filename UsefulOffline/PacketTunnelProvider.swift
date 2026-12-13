@@ -8,7 +8,7 @@ import NetworkExtension
 final class PacketTunnelProvider: NEPacketTunnelProvider {
     static let endsAtKey = "endsAt"
 
-    private let timerQueue = DispatchQueue(label: "SlabOffline.endTimer")
+    private let timerQueue = DispatchQueue(label: "UsefulOffline.endTimer")
     private var endTimer: DispatchSourceTimer?
     private var endsAt: Date?
 

@@ -3,7 +3,7 @@ import NetworkExtension
 import Observation
 
 /// Turns the internet off for the length of a lock by running the
-/// SlabOffline packet tunnel until the lock's end. The tunnel shuts itself
+/// UsefulOffline packet tunnel until the lock's end. The tunnel shuts itself
 /// down at that time, so it ends with the lock even if the app is closed.
 @MainActor
 @Observable
@@ -91,7 +91,7 @@ final class OfflineMode {
         }
     }
 
-    /// Writes Slab's VPN configuration. With no end time, the tunnel refuses
+    /// Writes useful's VPN configuration. With no end time, the tunnel refuses
     /// to start, so connecting it by hand in Settings does nothing.
     private static func save(_ manager: NETunnelProviderManager, endsAt end: Date?) async throws {
         let configuration = NETunnelProviderProtocol()
@@ -101,7 +101,7 @@ final class OfflineMode {
         configuration.disconnectOnSleep = false
 
         manager.protocolConfiguration = configuration
-        manager.localizedDescription = "Slab"
+        manager.localizedDescription = "useful"
         manager.isEnabled = true
         manager.isOnDemandEnabled = false
         try await manager.saveToPreferences()

@@ -17,7 +17,7 @@ struct SettingsView: View {
                 Text("""
                 Both start and end with the lock, and changes apply from the next lock. \
                 Turning off the internet blocks it on Wi-Fi and cellular, so allowed apps work offline only. \
-                iPadOS doesn't let apps turn Wi-Fi off, so Slab sends all traffic into an on-device VPN \
+                iPadOS doesn't let apps turn Wi-Fi off, so useful sends all traffic into an on-device VPN \
                 that discards it. The first lock asks you to allow the VPN configuration. Turning that VPN \
                 off in Settings brings the internet back early.
                 """)

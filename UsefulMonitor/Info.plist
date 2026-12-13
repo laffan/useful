@@ -9,7 +9,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).LockMonitor</string>
 	</dict>
-	<key>SlabAppGroup</key>
-	<string>$(SLAB_APP_GROUP)</string>
+	<key>UsefulAppGroup</key>
+	<string>$(USEFUL_APP_GROUP)</string>
 </dict>
 </plist>

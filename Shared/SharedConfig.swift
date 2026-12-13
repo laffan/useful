@@ -6,12 +6,12 @@ import ManagedSettings
 /// Both read and write the same App Group, so the extension can end a lock
 /// while the app is not running.
 enum Shared {
-    /// The App Group identifier. It comes from the `SLAB_APP_GROUP` build setting
+    /// The App Group identifier. It comes from the `USEFUL_APP_GROUP` build setting
     /// (see Config/Signing.xcconfig) through each target's Info.plist.
     static let appGroup: String = {
-        guard let id = Bundle.main.object(forInfoDictionaryKey: "SlabAppGroup") as? String,
+        guard let id = Bundle.main.object(forInfoDictionaryKey: "UsefulAppGroup") as? String,
               !id.isEmpty else {
-            fatalError("SlabAppGroup is missing from Info.plist")
+            fatalError("UsefulAppGroup is missing from Info.plist")
         }
         return id
     }()
@@ -36,10 +36,10 @@ enum Shared {
 
 extension ManagedSettingsStore.Name {
     /// The store that holds the restrictions for a lock.
-    static let lock = Self("slab.lock")
+    static let lock = Self("useful.lock")
 }
 
 extension DeviceActivityName {
     /// The monitored activity whose end lifts a lock.
-    static let lock = Self("slab.lock")
+    static let lock = Self("useful.lock")
 }

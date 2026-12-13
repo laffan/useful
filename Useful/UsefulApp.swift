@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SlabApp: App {
+struct UsefulApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {

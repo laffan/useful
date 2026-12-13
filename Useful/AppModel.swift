@@ -139,7 +139,7 @@ final class AppModel {
     }
 
     private static func offlineFailure(_ error: Error) -> String {
-        "Slab couldn't turn the internet off, so nothing was locked. \(error.localizedDescription) "
+        "useful couldn't turn the internet off, so nothing was locked. \(error.localizedDescription) "
             + "To lock apps without going offline, turn off \"Turn off the internet\" in Settings."
     }
 

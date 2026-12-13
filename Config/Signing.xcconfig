@@ -4,9 +4,9 @@
 // developer.apple.com/account under Membership details).
 DEVELOPMENT_TEAM =
 
-// A reverse-DNS prefix you own. The app becomes <prefix>.slab, its extensions
-// <prefix>.slab.monitor and <prefix>.slab.offline, and the App Group
-// group.<prefix>.slab.
-SLAB_BUNDLE_ID_PREFIX = com.example
+// A reverse-DNS prefix you own. The app becomes <prefix>.useful, its extensions
+// <prefix>.useful.monitor and <prefix>.useful.offline, and the App Group
+// group.<prefix>.useful.
+USEFUL_BUNDLE_ID_PREFIX = com.example
 
-SLAB_APP_GROUP = group.$(SLAB_BUNDLE_ID_PREFIX).slab
+USEFUL_APP_GROUP = group.$(USEFUL_BUNDLE_ID_PREFIX).useful

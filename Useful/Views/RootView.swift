@@ -44,7 +44,7 @@ struct RootView: View {
                     }
                 }
             }
-            .navigationTitle("Slab")
+            .navigationTitle("useful")
         } detail: {
             NavigationStack {
                 switch pane ?? .lock {

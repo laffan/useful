@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Regenerates Slab.xcodeproj from the source folders. Run it after adding or
+# Regenerates Useful.xcodeproj from the source folders. Run it after adding or
 # removing source files:
 #
 #   gem install xcodeproj
@@ -26,7 +26,7 @@ module Xcodeproj
 end
 
 ROOT = File.expand_path('..', __dir__)
-PROJECT_PATH = File.join(ROOT, 'Slab.xcodeproj')
+PROJECT_PATH = File.join(ROOT, 'Useful.xcodeproj')
 DEPLOYMENT_TARGET = '17.0'
 
 FileUtils.rm_rf(PROJECT_PATH)
@@ -108,19 +108,19 @@ common_target_settings = {
 }
 
 # The app.
-app_group = add_group(project, 'Slab')
-app = project.new_target(:application, 'Slab', :ios, DEPLOYMENT_TARGET)
-app_sources = add_files(app_group, swift_files('Slab'))
+app_group = add_group(project, 'Useful')
+app = project.new_target(:application, 'Useful', :ios, DEPLOYMENT_TARGET)
+app_sources = add_files(app_group, swift_files('Useful'))
 app.add_file_references(app_sources + shared_sources)
 assets = app_group.new_reference('Assets.xcassets')
 app.resources_build_phase.add_file_reference(assets)
 app_group.new_reference('Info.plist')
-app_group.new_reference('Slab.entitlements')
+app_group.new_reference('Useful.entitlements')
 configure(app, common_target_settings.merge(
-  'PRODUCT_BUNDLE_IDENTIFIER' => '$(SLAB_BUNDLE_ID_PREFIX).slab',
-  'INFOPLIST_FILE' => 'Slab/Info.plist',
-  'CODE_SIGN_ENTITLEMENTS' => 'Slab/Slab.entitlements',
-  'INFOPLIST_KEY_CFBundleDisplayName' => 'Slab',
+  'PRODUCT_BUNDLE_IDENTIFIER' => '$(USEFUL_BUNDLE_ID_PREFIX).useful',
+  'INFOPLIST_FILE' => 'Useful/Info.plist',
+  'CODE_SIGN_ENTITLEMENTS' => 'Useful/Useful.entitlements',
+  'INFOPLIST_KEY_CFBundleDisplayName' => 'useful',
   'INFOPLIST_KEY_LSApplicationCategoryType' => 'public.app-category.productivity',
   'INFOPLIST_KEY_UIApplicationSceneManifest_Generation' => 'YES',
   'INFOPLIST_KEY_UILaunchScreen_Generation' => 'YES',
@@ -139,29 +139,29 @@ extension_settings = common_target_settings.merge(
 )
 
 # Lifts a lock when its time is up, even if the app isn't running.
-monitor_group = add_group(project, 'SlabMonitor')
-monitor = project.new_target(:app_extension, 'SlabMonitor', :ios, DEPLOYMENT_TARGET)
-monitor.add_file_references(add_files(monitor_group, swift_files('SlabMonitor')) + shared_sources)
+monitor_group = add_group(project, 'UsefulMonitor')
+monitor = project.new_target(:app_extension, 'UsefulMonitor', :ios, DEPLOYMENT_TARGET)
+monitor.add_file_references(add_files(monitor_group, swift_files('UsefulMonitor')) + shared_sources)
 monitor_group.new_reference('Info.plist')
-monitor_group.new_reference('SlabMonitor.entitlements')
+monitor_group.new_reference('UsefulMonitor.entitlements')
 configure(monitor, extension_settings.merge(
-  'PRODUCT_BUNDLE_IDENTIFIER' => '$(SLAB_BUNDLE_ID_PREFIX).slab.monitor',
-  'INFOPLIST_FILE' => 'SlabMonitor/Info.plist',
-  'CODE_SIGN_ENTITLEMENTS' => 'SlabMonitor/SlabMonitor.entitlements',
-  'INFOPLIST_KEY_CFBundleDisplayName' => 'Slab Monitor',
+  'PRODUCT_BUNDLE_IDENTIFIER' => '$(USEFUL_BUNDLE_ID_PREFIX).useful.monitor',
+  'INFOPLIST_FILE' => 'UsefulMonitor/Info.plist',
+  'CODE_SIGN_ENTITLEMENTS' => 'UsefulMonitor/UsefulMonitor.entitlements',
+  'INFOPLIST_KEY_CFBundleDisplayName' => 'useful Monitor',
 ))
 
 # Offline mode's packet tunnel.
-offline_group = add_group(project, 'SlabOffline')
-offline = project.new_target(:app_extension, 'SlabOffline', :ios, DEPLOYMENT_TARGET)
-offline.add_file_references(add_files(offline_group, swift_files('SlabOffline')))
+offline_group = add_group(project, 'UsefulOffline')
+offline = project.new_target(:app_extension, 'UsefulOffline', :ios, DEPLOYMENT_TARGET)
+offline.add_file_references(add_files(offline_group, swift_files('UsefulOffline')))
 offline_group.new_reference('Info.plist')
-offline_group.new_reference('SlabOffline.entitlements')
+offline_group.new_reference('UsefulOffline.entitlements')
 configure(offline, extension_settings.merge(
-  'PRODUCT_BUNDLE_IDENTIFIER' => '$(SLAB_BUNDLE_ID_PREFIX).slab.offline',
-  'INFOPLIST_FILE' => 'SlabOffline/Info.plist',
-  'CODE_SIGN_ENTITLEMENTS' => 'SlabOffline/SlabOffline.entitlements',
-  'INFOPLIST_KEY_CFBundleDisplayName' => 'Slab Offline',
+  'PRODUCT_BUNDLE_IDENTIFIER' => '$(USEFUL_BUNDLE_ID_PREFIX).useful.offline',
+  'INFOPLIST_FILE' => 'UsefulOffline/Info.plist',
+  'CODE_SIGN_ENTITLEMENTS' => 'UsefulOffline/UsefulOffline.entitlements',
+  'INFOPLIST_KEY_CFBundleDisplayName' => 'useful Offline',
 ))
 
 # The extensions are built with the app and embedded in it.
@@ -186,6 +186,6 @@ project.save
 
 scheme = Xcodeproj::XCScheme.new
 scheme.configure_with_targets(app, nil, launch_target: true)
-scheme.save_as(PROJECT_PATH, 'Slab', true)
+scheme.save_as(PROJECT_PATH, 'Useful', true)
 
 puts "Wrote #{PROJECT_PATH}"
